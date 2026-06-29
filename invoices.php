@@ -3,15 +3,29 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 
-function all_invoices(?string $status = null): array
+function all_invoices(?string $status = null, string $search = ''): array
 {
+    $conditions = [];
+    $params = [];
+
     if ($status !== null) {
-        $statement = db()->prepare('SELECT * FROM invoices WHERE invoice_status = :status ORDER BY created_at DESC, invoice_number ASC');
-        $statement->execute(['status' => $status]);
-        return $statement->fetchAll();
+        $conditions[] = 'invoice_status = :status';
+        $params['status'] = $status;
     }
 
-    $statement = db()->query('SELECT * FROM invoices ORDER BY created_at DESC, invoice_number ASC');
+    if ($search !== '') {
+        $conditions[] = '(invoice_number LIKE :search OR client_name LIKE :search OR client_email LIKE :search)';
+        $params['search'] = '%' . $search . '%';
+    }
+
+    $sql = 'SELECT * FROM invoices';
+    if ($conditions) {
+        $sql .= ' WHERE ' . implode(' AND ', $conditions);
+    }
+    $sql .= ' ORDER BY created_at DESC, invoice_number ASC';
+
+    $statement = db()->prepare($sql);
+    $statement->execute($params);
     return $statement->fetchAll();
 }
 
@@ -24,20 +38,24 @@ function find_invoice(string $invoiceNumber): ?array
     return $invoice ?: null;
 }
 
-function create_invoice(array $invoice): void
+function create_invoice(array $invoice): string
 {
+    $invoiceNumber = generate_invoice_number();
+
     $statement = db()->prepare(
         'INSERT INTO invoices (invoice_number, client_name, client_email, invoice_amount, invoice_status, created_at, updated_at)
          VALUES (:invoice_number, :client_name, :client_email, :invoice_amount, :invoice_status, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)'
     );
 
     $statement->execute([
-        'invoice_number' => generate_invoice_number(),
+        'invoice_number' => $invoiceNumber,
         'client_name' => $invoice['client_name'],
         'client_email' => $invoice['client_email'],
         'invoice_amount' => (int) $invoice['invoice_amount'],
         'invoice_status' => $invoice['invoice_status'],
     ]);
+
+    return $invoiceNumber;
 }
 
 function update_invoice(string $invoiceNumber, array $invoice): void

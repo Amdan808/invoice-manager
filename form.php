@@ -6,9 +6,10 @@ $values = $values ?? [];
 $action = $action ?? '';
 $buttonText = $buttonText ?? 'Save invoice';
 $hiddenFields = $hiddenFields ?? [];
+$currentDocument = $currentDocument ?? '';
 ?>
 
-<form class="invoice-form" method="post" action="<?= e($action) ?>" novalidate>
+<form class="invoice-form" method="post" action="<?= e($action) ?>" enctype="multipart/form-data" novalidate>
   <?php foreach ($hiddenFields as $name => $value): ?>
     <input type="hidden" name="<?= e($name) ?>" value="<?= e((string) $value) ?>">
   <?php endforeach; ?>
@@ -41,6 +42,21 @@ $hiddenFields = $hiddenFields ?? [];
       <?php endforeach; ?>
     </select>
     <?php if (isset($errors['invoice_status'])): ?><p class="error"><?= e($errors['invoice_status']) ?></p><?php endif; ?>
+  </div>
+
+  <div class="field">
+    <label for="document">Invoice PDF</label>
+    <input id="document" name="document" type="file" accept="application/pdf">
+    <?php if ($currentDocument !== ''): ?>
+      <p class="hint">
+        Current file:
+        <a href="documents/<?= urlencode($currentDocument) ?>.pdf" target="_blank" rel="noopener">View PDF</a>.
+        Uploading a new PDF replaces it.
+      </p>
+    <?php else: ?>
+      <p class="hint">Optional. PDF files only.</p>
+    <?php endif; ?>
+    <?php if (isset($errors['document'])): ?><p class="error"><?= e($errors['document']) ?></p><?php endif; ?>
   </div>
 
   <div class="form-actions">

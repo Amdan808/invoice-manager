@@ -2,10 +2,17 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/invoices.php';
+require_once __DIR__ . '/documents.php';
 
 $status = current_status();
-$invoices = all_invoices($status);
+$search = trim((string) ($_GET['q'] ?? ''));
+$invoices = all_invoices($status, $search);
 $pageTitle = $status ? ucfirst($status) . ' Invoices' : 'Invoice Manager';
+
+$totalValue = array_sum(array_map(
+    static fn (array $invoice): int => (int) $invoice['invoice_amount'],
+    $invoices
+));
 
 require __DIR__ . '/header.php';
 ?>
@@ -26,6 +33,28 @@ require __DIR__ . '/header.php';
   <?php elseif (isset($_GET['deleted'])): ?>
     <p class="notice success">Invoice deleted successfully.</p>
   <?php endif; ?>
+
+  <div class="summary">
+    <div class="summary-card">
+      <span class="summary-label">Invoices shown</span>
+      <span class="summary-value"><?= count($invoices) ?></span>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">Total value</span>
+      <span class="summary-value"><?= e(money($totalValue)) ?></span>
+    </div>
+  </div>
+
+  <form class="search" method="get" action="index.php" role="search">
+    <?php if ($status !== null): ?>
+      <input type="hidden" name="status" value="<?= e($status) ?>">
+    <?php endif; ?>
+    <input type="search" name="q" value="<?= e($search) ?>" placeholder="Search by invoice #, client, or email" aria-label="Search invoices">
+    <button class="primary" type="submit">Search</button>
+    <?php if ($search !== ''): ?>
+      <a class="button-link" href="index.php<?= $status !== null ? '?status=' . urlencode($status) : '' ?>">Clear</a>
+    <?php endif; ?>
+  </form>
 
   <?php if (!$invoices): ?>
     <p class="empty">No invoices match this filter.</p>
@@ -51,6 +80,9 @@ require __DIR__ . '/header.php';
               <td><?= e(money((int) $invoice['invoice_amount'])) ?></td>
               <td><span class="status <?= e($invoice['invoice_status']) ?>"><?= e($invoice['invoice_status']) ?></span></td>
               <td class="actions">
+                <?php if (has_document($invoice['invoice_number'])): ?>
+                  <a class="view-link" href="documents/<?= urlencode($invoice['invoice_number']) ?>.pdf" target="_blank" rel="noopener">View PDF</a>
+                <?php endif; ?>
                 <a href="update.php?invoice_number=<?= urlencode($invoice['invoice_number']) ?>">Edit</a>
                 <form method="post" action="delete.php" onsubmit="return confirm('Delete invoice <?= e($invoice['invoice_number']) ?>?');">
                   <input type="hidden" name="invoice_number" value="<?= e($invoice['invoice_number']) ?>">

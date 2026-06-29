@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/invoices.php';
 require_once __DIR__ . '/validation.php';
+require_once __DIR__ . '/documents.php';
 
 $pageTitle = 'Add Invoice';
 $errors = [];
@@ -16,8 +17,14 @@ $values = [
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     [$errors, $values] = validate_invoice($_POST);
 
+    $documentError = validate_document($_FILES['document'] ?? null);
+    if ($documentError !== null) {
+        $errors['document'] = $documentError;
+    }
+
     if (!$errors) {
-        create_invoice($values);
+        $invoiceNumber = create_invoice($values);
+        save_document($invoiceNumber, $_FILES['document'] ?? null);
         header('Location: index.php?created=1');
         exit;
     }
