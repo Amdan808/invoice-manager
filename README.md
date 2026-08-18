@@ -4,16 +4,63 @@
 - Student Number: **041196404**
 - Section Number: **CST8257 Section 350**
 
-## Part 1 observation questions
+## Part 2 - Add invoices with persistent data
 
-### What was your experience using GitHub Copilot? How accurate and valid was the generated code? What worked and didn't work when using GitHub Copilot?
+This part refactors the multipage site into a single `index.php` that uses `$_GET`
+query selectors to list invoices by status, deletes the separate status pages, and
+adds an `add.php` form that POSTs new invoices to `index.php`. New invoices are
+kept in a PHP session so they persist across pages and throughout the session.
 
-My overall experience with GitHub Copilot for this assignment was positive. The generated code for looping over the invoices array and building the HTML table was accurate and valid, and it saved time on the repetitive markup. What worked well was asking for small, specific pieces, like the table rows for one layout and then reusing that structure across the four pages. What did not work as well was expecting Copilot to understand the whole project at once; without clear instructions it sometimes returned code that did not match the array keys or produced more than I asked for.
+## Features
 
-### How different was the generated code compared to what you would have written? Did you make any changes to the generated code? Explain why or why not.
+- One `index.php` that lists invoices for `all`, `draft`, `pending`, and `paid`
+  using a `$_GET['status']` query selector and `array_filter`.
+- Navigation links that let the user jump to each of the four invoice lists.
+- `add.php` with a form for Client Name, Client Email, Invoice Amount, and
+  Invoice Status that submits via POST to `index.php`.
+- A link on the home page to reach the add form.
+- `$_POST` data is used to add a new invoice, and PHP sessions keep the new
+  invoices persistent across the user's session.
+- Responsive, well-designed layout for desktop and mobile.
 
-The generated code was fairly close to what I would have written, mainly because the task was simple display logic. I did make changes to the generated code, mostly to keep the four pages consistent: I used `array_filter` with an inline arrow function on every status page and reused the same header, footer, and table markup so the site looks uniform. I also replaced placeholder styling with my own CSS file because I wanted a cleaner, responsive layout than the default suggestions.
+## Running locally
 
-### What do you like and dislike about PHP so far? How does PHP differ from other programming languages you have used?
+Run from the project directory with a PHP server:
 
-I like how PHP is built for the web, because you can mix logic and HTML in one file and get a page running with almost no setup. I also like `array_filter` and the superglobal arrays, which make common tasks like filtering data feel natural. What I dislike so far is the inconsistent function naming and that PHP code inside HTML can get messy if you do not keep templates organized. Compared to languages like Python or JavaScript, PHP feels more specialized to web servers, but it shares the same idea of loose typing and built-in data structures, so it was not hard to pick up.
+```bash
+php -S localhost:8000
+```
+
+Then open http://localhost:8000.
+
+## Part 2 observation questions
+
+### What challenges did you have refactoring the project using GitHub Copilot? What extra instructions or context did you need to provide?
+
+The main challenge with Copilot during this refactor was that it kept suggesting
+separate files for each status even after I said I wanted one `index.php` driven by
+`$_GET`. To fix that, I had to give it a more specific prompt that named the exact
+query selector to use and told it to delete the old `draft.php`, `pending.php`, and
+`paid.php` files. It also needed context about where the invoice data lives so its
+suggestions used the same `$invoices` array and `array_filter` we already had in the
+project. Once I gave it those details, the refactor came together much more cleanly.
+
+### In PHP, what does the term "superglobals" mean and how do those variables differ from other variables? Provide a list of "superglobals" and when to use them?
+
+Superglobals are built-in PHP variables that are available in every scope of the
+script, so you do not need to use the `global` keyword to access them inside
+functions. Unlike normal variables, they are always defined by PHP and hold data
+about the request, the server, and the environment. The main superglobals are
+`$_GET`, `$_POST`, `$_REQUEST`, `$_SESSION`, `$_COOKIE`, `$_SERVER`, `$_FILES`,
+`$_ENV`, and `$GLOBALS`. In this project I used `$_GET` to read the status query
+selector, `$_POST` to read the add form data, and `$_SESSION` to keep the new
+invoices persistent across pages.
+
+### What improvements or changes would you make to the project either in additional features or improvement in the existing code?
+
+I would add server-side validation to the add form so that invalid data like an
+empty client name or a non-numeric amount is rejected with a clear message. I would
+also add the ability to update and delete invoices, which would make the app a
+complete CRUD example rather than create-and-read only. Another improvement would be
+to store the invoice data in a database instead of only in a session, so the added
+invoices survive a browser restart and can be shared.

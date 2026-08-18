@@ -11,10 +11,11 @@
     <div class="container">
       <a class="brand" href="index.php">Invoice Manager</a>
       <nav class="main-nav">
-        <a href="index.php">All</a>
-        <a href="draft.php">Draft</a>
-        <a href="pending.php">Pending</a>
-        <a href="paid.php">Paid</a>
+        <a href="index.php?status=all">All</a>
+        <a href="index.php?status=draft">Draft</a>
+        <a href="index.php?status=pending">Pending</a>
+        <a href="index.php?status=paid">Paid</a>
+        <a class="btn btn-small" href="add.php">+ Add</a>
       </nav>
     </div>
   </header>
